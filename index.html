@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spinning Wheel of Names</title>
+    <!-- Tailwind CSS (Local Offline) -->
+    <script src="tailwind.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'bounce-slow': 'bounce 2s infinite',
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'scale-up': 'scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+                    },
+                    keyframes: {
+                        scaleUp: {
+                            '0%': { transform: 'scale(0.9) translateY(10px)', opacity: '0' },
+                            '100%': { transform: 'scale(1) translateY(0)', opacity: '1' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for names list */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+        
+        /* Backdrop blur workaround for older browsers */
+        dialog::backdrop {
+            background-color: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Prevent body scroll when dialog is open */
+        body.dialog-open {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans antialiased flex flex-col justify-between selection:bg-pink-500 selection:text-white">
+
+    <!-- Confetti canvas overlay -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+    <!-- Header Section -->
+    <header class="w-full py-6 px-4 bg-slate-900/80 border-b border-slate-800 backdrop-blur-md sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-pink-500 to-violet-500 flex items-center justify-center shadow-lg shadow-pink-500/20">
+                    <svg class="w-6 h-6 text-white animate-spin-slow" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-400">1234</h1>
+                    <p class="text-xs text-slate-400">The ultimate colorful random selector</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="toggle-sound-btn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/50 transition-colors duration-150 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-pink-500" aria-label="Toggle sound">
+                    <svg id="sound-on-icon" class="w-5 h-5 text-pink-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <svg id="sound-off-icon" class="w-5 h-5 text-slate-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    </svg>
+                </button>
+                <span class="text-xs text-slate-500 hidden sm:inline border-l border-slate-800 pl-3">v1.0.0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            
+            <!-- Wheel Section (Col-span-7) -->
+            <section class="lg:col-span-7 flex flex-col items-center justify-center bg-slate-800/40 backdrop-blur-md border border-slate-700/40 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+                <!-- Visual highlight gradient in the background -->
+                <div class="absolute -top-40 -left-40 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <!-- Wheel Canvas Container -->
+                <div class="relative flex flex-col items-center justify-center w-full max-w-[460px] aspect-square">
+                    
+                    <!-- Top Pointer/Indicator -->
+                    <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 -translate-y-2 z-20 flex flex-col items-center filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.4)]">
+                        <svg class="w-10 h-10 text-pink-500 animate-pulse-fast" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+                        </svg>
+                        <div class="w-2 h-2 bg-pink-600 rounded-full mt-0.5"></div>
+                    </div>
+
+                    <!-- Canvas -->
+                    <canvas id="wheel-canvas" class="w-full h-full rounded-full transition-transform duration-75 select-none cursor-pointer"></canvas>
+                    
+                    <!-- Center Overlay Cap (Visual Spin Button Alternative Center Cover) -->
+                    <div class="absolute w-12 h-12 rounded-full bg-slate-900 border-4 border-slate-700 flex items-center justify-center shadow-lg shadow-black/50 z-10">
+                        <div class="w-3 h-3 rounded-full bg-pink-500"></div>
+                    </div>
+                </div>
+
+                <!-- Spin Button -->
+                <button id="spin-btn" class="mt-8 px-14 py-4 bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-500 hover:from-pink-600 hover:to-indigo-600 text-white text-2xl font-black rounded-full shadow-lg shadow-pink-500/20 hover:shadow-xl hover:shadow-pink-500/35 transform hover:-translate-y-0.5 active:translate-y-0 active:scale-95 transition-all duration-150 ease-in-out tracking-widest uppercase cursor-pointer focus:outline-none focus:ring-4 focus:ring-pink-500/50 select-none">
+                    SPIN
+                </button>
+            </section>
+
+            <!-- Names Management Section (Col-span-5) -->
+            <section class="lg:col-span-5 flex flex-col bg-slate-800/40 backdrop-blur-md border border-slate-700/40 rounded-3xl p-6 sm:p-8 shadow-2xl h-[560px] lg:h-auto min-h-[500px]">
+                
+                <!-- Title & Header -->
+                <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-700/50">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-xl font-bold tracking-tight text-white">Names List</h2>
+                        <span id="name-count-badge" class="px-2.5 py-0.5 text-xs font-semibold bg-slate-700 text-pink-400 rounded-full">0</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="reset-default-btn" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-slate-800 hover:bg-slate-700/80 transition duration-150 focus:outline-none" title="Reset list to default names">
+                            Reset Default
+                        </button>
+                        <button id="clear-all-btn" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-1 rounded bg-rose-950/30 hover:bg-rose-900/30 transition duration-150 focus:outline-none" title="Remove all names">
+                            Clear All
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Input Field Form -->
+                <form id="add-name-form" class="mb-4" autocomplete="off">
+                    <div class="flex gap-2 p-1 bg-slate-900 border border-slate-700 rounded-xl focus-within:ring-2 focus-within:ring-pink-500/50 focus-within:border-pink-500 transition duration-150">
+                        <input id="name-input" type="text" placeholder="Enter a name..." max="40" class="flex-1 bg-transparent px-3 py-2 text-slate-100 placeholder-slate-500 font-medium outline-none text-sm w-full" aria-label="Add name">
+                        <button id="add-btn" type="submit" class="px-4 py-2 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-bold rounded-lg transition duration-150 flex items-center justify-center focus:outline-none" aria-label="Add entry">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                            </svg>
+                        </button>
+                    </div>
+                    <p id="input-error-msg" class="text-xs text-rose-500 mt-1 hidden"></p>
+                </form>
+
+                <!-- Names Scrollable Container -->
+                <div id="names-list" class="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-1" role="list">
+                    <!-- Names dynamically injected here -->
+                </div>
+
+                <!-- Footer tip -->
+                <div class="mt-4 pt-4 border-t border-slate-700/30 text-center">
+                    <p class="text-xs text-slate-500">Press <kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-800 rounded text-slate-400 text-[10px]">Enter</kbd> to quickly add names. Supports editing inline.</p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Winner Celebration Native Dialog -->
+    <dialog id="winner-dialog" class="bg-transparent outline-none border-none max-w-sm sm:max-w-md w-full mx-auto" aria-labelledby="dialog-title" aria-modal="true">
+        <div class="mx-4 bg-slate-800/95 border border-slate-700 rounded-3xl p-8 shadow-2xl text-center text-white transform scale-95 opacity-0 animate-scale-up backdrop-blur-xl flex flex-col items-center justify-center">
+            
+            <!-- Confetti / Trophy Icon -->
+            <div class="relative mb-4 flex items-center justify-center">
+                <!-- Floating particles animation inside dialog -->
+                <div class="absolute inset-0 bg-pink-500/20 rounded-full blur-xl animate-pulse"></div>
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-yellow-400 via-amber-500 to-orange-500 flex items-center justify-center shadow-lg shadow-yellow-500/20 text-4xl animate-bounce-slow">
+                    🏆
+                </div>
+            </div>
+
+            <!-- Congratulatory Header -->
+            <h2 id="dialog-title" class="text-xs uppercase tracking-widest font-black text-pink-400 mb-1">Congratulations!</h2>
+            <h3 class="text-lg font-bold text-slate-400 mb-4">We have a winner!</h3>
+
+            <!-- Winner Name Container -->
+            <div class="w-full bg-slate-900/60 border border-slate-700/60 rounded-2xl py-4 px-6 mb-6">
+                <span id="winner-name-display" class="text-3xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-400 break-words block">
+                    Winner Name
+                </span>
+            </div>
+
+            <!-- Spin Again / Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-3 w-full justify-center">
+                <button id="dialog-spin-again-btn" class="w-full px-6 py-3 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-bold rounded-xl shadow-lg transition duration-150 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer">
+                    Spin Again
+                </button>
+                <button id="dialog-close-btn" class="w-full sm:w-auto px-6 py-3 bg-slate-750 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl border border-slate-700 transition duration-150 cursor-pointer">
+                    Close
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Footer -->
+    <footer class="w-full py-4 border-t border-slate-800/60 bg-slate-950/20 text-center text-xs text-slate-500">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <p>&copy; 2026 1234. All rights reserved.</p>
+            <p>Made with 💖 by pair programming.</p>
+        </div>
+    </footer>
+
+    <!-- App Script -->
+    <script src="app.js"></script>
+</body>
+</html>
